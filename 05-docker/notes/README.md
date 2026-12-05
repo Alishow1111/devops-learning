@@ -75,6 +75,8 @@ A file containing instructions for building Docker images, such as:
 - Which files to copy.
 - Which commands to run.
 
+![alt text](image.png)
+
 ### Key Analogy
 - **Image = Recipe**
 - **Container = Finished Dish**
