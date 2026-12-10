@@ -1,0 +1,7 @@
+FROM redis:6.2
+
+WORKDIR /db
+
+EXPOSE 6379
+
+CMD ["redis-server","--appendonly", "yes"]
