@@ -1,0 +1,62 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visit Counter</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Visit Counter</h1>
+
+        <p>This page has been visited:</p>
+
+        <h2 id="counter" data-count="{{ count }}">0</h2>
+
+        <p>times!</p>
+
+        {% if milestone %}
+            <div class="celebration">
+                🎉 You've just helped us reach {{ milestone }} visits!
+            </div>
+        {% endif %}
+
+        <a href="/" class="back-button">← Back to Home</a>
+    </div>
+
+    <script>
+        const counter = document.getElementById("counter");
+        const target = parseInt(counter.dataset.count);
+
+        let current = 0;
+        const duration = 1200;
+        const start = performance.now();
+
+        function animateCounter(timestamp) {
+            const progress = Math.min(
+                (timestamp - start) / duration, 1
+            );
+
+            const eased = 1 - Math.pow(1 - progress, 3);
+
+            current = Math.floor(eased * target);
+            counter.textContent = current;
+
+            if (progress < 1) {
+                requestAnimationFrame(animateCounter);
+            } else {
+                counter.textContent = target;
+            }
+        }
+
+        requestAnimationFrame(animateCounter);
+    </script>
+
+</body>
+</html>

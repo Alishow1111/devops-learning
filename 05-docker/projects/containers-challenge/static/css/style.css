@@ -1,0 +1,104 @@
+
+/* Basic page styling */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* Main content container */
+.container {
+    background: white;
+    padding: 50px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+    max-width: 500px;
+}
+
+/* Heading */
+h1 {
+    color: #333;
+}
+
+/* Paragraph */
+p {
+    color: #666;
+    font-size: 18px;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    padding: 14px 28px;
+
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+
+    border-radius: 12px;
+    border: none;
+
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+
+    transition: all 0.3s ease;
+}
+
+.button:hover {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+}
+
+.button span {
+    font-size: 20px;
+    transition: transform 0.3s ease;
+}
+
+.button:hover span {
+    transform: translateX(5px);
+}
+
+
+/* Animated counter */
+#counter {
+    font-size: 65px;
+    font-weight: bold;
+    color: #007bff;
+    margin: 20px 0;
+}
+
+/* Milestone celebration */
+.celebration {
+    margin-top: 25px;
+    padding: 15px;
+    background: #fff3cd;
+    color: #856404;
+    border-radius: 10px;
+    font-weight: bold;
+    animation: popIn 0.5s ease-out;
+}
+
+/* Celebration animation */
+@keyframes popIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+

@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # expose/open up the port on your container so you can access your app ygm
-EXPOSE 5000
+EXPOSE 8080
 
 # running app in container
 CMD ["python", "app.py"]
