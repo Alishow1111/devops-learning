@@ -1,95 +1,92 @@
-# Intro to Containers
 
-- [Reading material](intro.md)
+# Containers Challenge
 
-## Prerequisites
+A small Flask application that stores a page-visit counter in Redis. Docker Compose runs the application, Redis, and an Nginx reverse proxy.
 
-- Ensure you have Python and Docker Desktop (or Rancher Desktop) installed on your machine.
-- Create a virtual environment for your Python project and install the required packages like Flask.
+## Requirements
 
+- Docker Engine or Docker Desktop
+- Docker Compose v2 (`docker compose`)
+- Ports `80` and `443` available on your machine (the app is served over HTTP on port `80`)
 
-## Setting Up the Application
+## Start the application
 
-1. **Create and activate a virtual environment**:
-    ```sh
-    python3 -m venv venv
-    source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-    ```
+Run these commands from this project directory.
 
-2. **Install Flask**:
-    ```sh
-    pip install flask
-    ```
+1. Create a local `.env` file for the Compose variables:
 
-3. **Create `app.py`**:
-    ```python
-    from flask import Flask
+   ```dotenv
+   REDIS_HOST=db
+   REDIS_PORT=6379
+   REDIS_DB=0
+   ```
 
-    app = Flask(__name__)
+   The `.env` file is local configuration and is excluded from version control.
 
-    @app.route('/')
-    def hello_world():
-        return 'We are running our first container - from CoderCo'
+2. Build the images and start the services:
 
-    if __name__ == '__main__':
-        app.run(host='0.0.0.0', port=5000)
-    ```
+   ```sh
+   docker compose up --build -d
+   ```
 
-4. **Create `requirements.txt`**:
-    ```txt
-    flask
-    ```
+3. Check that the services are running:
 
-## Running the Application Directly
+   ```sh
+   docker compose ps
+   ```
 
-1. **Run the Flask app**:
-    ```sh
-    python3 app.py
-    ```
+4. Open the application:
 
-2. **Access the app**:
-    - Open `http://localhost:5000` in your browser
-    - Or run `curl http://localhost:5000` in your terminal
+   - Welcome page: <http://localhost/>
+   - Visit counter: <http://localhost/count>
 
-## Running the Application in a Docker Container
+   Refreshing `/count` increments the value stored in Redis.
 
-1. **Create a `Dockerfile`**:
-    ```Dockerfile
-    # this is your base image
-    FROM python:3.9
+To follow service logs, run `docker compose logs -f nginx web db`. Press `Ctrl+C` to stop following logs; this does not stop the containers.
 
-    # we set the working dir in yourr container
-    WORKDIR /usr/src/app
+## Docker setup
 
-    # copying reqs file to your container so you can install the app reqs ygm
-    COPY requirements.txt ./
-    RUN pip install --no-cache-dir -r requirements.txt
+Compose starts three services on a private bridge network:
 
-    # copy your app code fam
-    COPY . .
+| Service | Image / build | Purpose |
+| --- | --- | --- |
+| `nginx` | `nginx:latest` | Publishes ports `80` and `443` and proxies HTTP requests to the `web` service. Its configuration is mounted read-only from `nginx/nginx.conf`. |
+| `web` | `Dockerfile.backend` | Builds the Flask app from Python 3.9, installs `requirements.txt`, and runs `app.py` on container port `8080`. Compose starts three replicas. The app gets its Redis connection settings from the `.env` variables. |
+| `db` | `Dockerfile.db` | Builds from Redis 6.2 and starts Redis with append-only persistence enabled. Redis data is persisted in the `db-data` named volume. |
 
-    # expose/open up the port on your container so you can access your app ygm
-    EXPOSE 5000
+The browser reaches the application through Nginx at `http://localhost`. The web container's port is exposed to the Compose network for Nginx; it is not mapped to a fixed host port.
 
-    # running app in container
-    CMD ["python", "app.py"]
-    ```
+`Dockerfile.backend` packages the Python dependencies and application files into the web image. `Dockerfile.db` supplies the Redis image and startup command. The Compose file builds both images, wires the services together, configures the environment, and declares a named volume called `db-data`.
 
-2. **Build the Docker image**:
-    ```sh
-    docker build -t coderco .
-    ```
+The Compose file requests three `web` replicas through `deploy`; with the project's setup, `docker compose up` starts all three.
 
-3. **Run the Docker container**:
-    ```sh
-    docker run -p 5001:5001 coderco
-    ```
+## Challenges
 
-4. **Access the app**:
-    - Open `http://localhost:5000` in your browser
-    - Or run `curl http://localhost:5000` in your terminal
+### Scaling Flask without a host-port conflict
 
+When scaling Flask to three containers, assigning each container the same fixed host port (for example, `8080:8080`) causes startup failures such as:
 
-## Challenge
+```text
+Bind for 0.0.0.0:8080 failed: port is already allocated
+```
 
-- Access our challenge [here](./challenge/README.md)
+Only one container at a time can bind a given host IP and port. The solution is to keep Flask listening on its container port (`8080`) on the private Compose network and use Nginx as the host-facing entry point. Nginx publishes port `80` and proxies requests to the `web:8080` service address, so clients do not need to connect directly to each Flask replica. Compose networking lets Nginx reach the web service by its service name rather than by a fixed container IP.
+
+This keeps host-port allocation at the proxy, while the Flask containers communicate internally. The general lesson is to plan port allocation and request routing alongside container scaling.
+
+## Stop and clean up
+
+Stop and remove the containers and network, keeping named volumes:
+
+```sh
+docker compose down
+```
+
+To also delete the named volume, use `docker compose down --volumes`. This removes volume data.
+
+## Troubleshooting
+
+- If Compose reports missing `REDIS_*` values, check that `.env` exists in this project directory and contains the three entries shown above.
+- If the app is unreachable, check `docker compose ps` and `docker compose logs nginx web db`; make sure host port `80` is available.
+
+For general container background, see [intro.md](intro.md). The original exercise description is in [challenge/README.md](challenge/README.md).
