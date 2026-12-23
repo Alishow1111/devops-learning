@@ -984,3 +984,615 @@ Security Groups act as virtual firewalls for EC2 instances, controlling which po
 - Adding more employees increases the overall capacity and means the call centre does not rely on one person.
 
 **Key Takeaway:** Horizontal scaling increases capacity by adding more instances and distributing workloads. It improves both scalability and resilience, making it ideal for applications with unpredictable or fluctuating demand.
+
+## 6.4. High Availability (HA)
+
+### Key Concepts
+
+- **High Availability (HA):** Designing applications to remain operational even if part of the infrastructure fails.
+- **Multiple Availability Zones (AZs):** AWS applications commonly run across at least two AZs to reduce the risk of downtime.
+- **Availability Zones:** Physically separate locations within an AWS Region, designed to operate independently.
+- **Fault Tolerance:** If one AZ fails, another can continue providing the service.
+
+### Types of High Availability
+
+- **Passive High Availability:**
+  - A primary system handles the workload while a secondary system remains on standby.
+  - If the primary system fails, the secondary takes over.
+  - **Example:** Amazon RDS Multi-AZ maintains a standby database in another AZ and can automatically fail over.
+
+- **Active High Availability:**
+  - Multiple instances actively handle workloads across different AZs.
+  - If an instance or AZ fails, traffic is routed to the remaining healthy instances.
+  - Commonly used with horizontal scaling and load balancing.
+
+### Why High Availability Matters
+
+- Protects applications against infrastructure failures.
+- Reduces downtime during outages.
+- Keeps services available to users if an AZ becomes unavailable.
+- Improves reliability by avoiding dependence on a single location.
+
+### Example: Two Data Centres
+
+- Imagine a company operating two buildings in different cities.
+- If one building loses power or its network connection, the second building continues operating.
+- The service remains available despite the failure of one location.
+
+**Key Takeaway:** High Availability keeps applications running by using redundant systems across multiple Availability Zones. If one location fails, another can take over or continue handling traffic.
+
+## 6.5. High Availability & Scalability for EC2
+
+### Vertical Scaling (Scaling Up)
+
+- Increase the size of an existing EC2 instance by adding more CPU, RAM, or storage.
+- **Example:** Upgrade from a small instance to a much larger instance as workload increases.
+- **Limitation:** There is a maximum instance size, so vertical scaling has hardware limits.
+
+### Horizontal Scaling (Scaling Out)
+
+- Add more EC2 instances to handle increased workloads instead of upgrading one instance.
+- **Auto Scaling Groups (ASG):** Automatically add or remove EC2 instances based on demand.
+- **Example:** When website traffic increases, an ASG launches additional instances and removes them when traffic decreases.
+
+### Load Balancing
+
+- Distributes incoming traffic across multiple healthy EC2 instances.
+- Prevents individual instances from becoming overloaded.
+- Works alongside horizontal scaling to improve performance and availability.
+
+### High Availability Across Multiple AZs
+
+- Run EC2 instances across multiple Availability Zones (AZs).
+- If one AZ fails, instances in another AZ can continue running the application.
+- **Auto Scaling Groups:** Can distribute instances across multiple AZs.
+- **Load Balancers:** Can distribute traffic across instances in different AZs and redirect traffic away from unhealthy instances.
+
+### Example: Highly Available and Scalable Application
+
+1. Start with an EC2 instance to run your application.
+2. Scale vertically if more CPU or RAM is required.
+3. Add more instances using horizontal scaling as demand increases.
+4. Use an Auto Scaling Group to adjust the number of instances automatically.
+5. Distribute instances across multiple AZs for high availability.
+6. Use a load balancer to distribute traffic across healthy instances.
+
+**Key Takeaway:** Combining vertical scaling, horizontal scaling, Auto Scaling Groups, load balancing, and multiple Availability Zones creates an EC2 architecture that can handle increased demand while remaining highly available and resilient to failures.
+
+## 6.6. What Is Load Balancing?
+
+### Key Concepts
+
+- **Load Balancing:** Distributes incoming traffic across multiple servers or EC2 instances instead of sending everything to one instance.
+- **Load Balancer:** Acts as a traffic controller, forwarding requests to available instances.
+- **Elastic Load Balancing (ELB):** AWS service that distributes incoming traffic across EC2 instances.
+- **Downstream:** Load balancers receive requests from users and forward them to backend instances.
+
+![alt text](image-8.png)
+
+### How Load Balancing Works
+
+- The load balancer sits between users and EC2 instances.
+- Incoming requests are distributed across multiple instances.
+- It continuously checks the health of registered instances.
+- If an instance becomes unhealthy, traffic is redirected to healthy instances.
+- This improves application availability and responsiveness.
+
+### Reverse Proxies
+
+- **Reverse Proxy:** Sits between users and backend servers, handling and forwarding incoming requests.
+- A reverse proxy can provide additional functionality beyond basic load balancing.
+- **Application Load Balancer (ALB):** Can route traffic based on request content, such as URL paths or hostnames.
+- Useful for directing requests to different applications or microservices.
+
+### Example
+
+- An application runs across three EC2 instances.
+- An Elastic Load Balancer distributes incoming user requests across all three.
+- If one instance fails, the load balancer stops sending traffic to it.
+- The remaining healthy instances continue handling requests.
+
+### Benefits
+
+- **Scalability:** Distributes workloads across multiple instances.
+- **High Availability:** Redirects traffic away from unhealthy instances.
+- **Performance:** Prevents individual instances from becoming overloaded.
+- **Reliability:** Helps applications remain available when instances fail.
+
+**Key Takeaway:** Load balancing distributes incoming traffic across multiple healthy instances, improving scalability, performance, and availability. AWS Elastic Load Balancing makes this process easier to manage.
+
+## 6.7. Why Use a Load Balancer?
+
+### Main Benefits
+
+- **Spread the Load:** Distributes incoming traffic across multiple EC2 instances, preventing any one instance from becoming overloaded.
+- **Single Point of Access:** Users connect to one load balancer DNS endpoint instead of needing individual instance IP addresses.
+- **Handle Instance Failures:** Stops sending traffic to unhealthy instances and redirects requests to healthy ones.
+- **Health Checks:** Regularly monitors instance health to determine where traffic should be sent.
+
+### Advanced Features
+
+- **SSL/TLS Termination:** Handles HTTPS encryption and decryption using SSL/TLS certificates, reducing the workload on backend instances.
+- **Sticky Sessions:** Uses cookies to direct a user's requests to the same instance when session persistence is required.
+- **High Availability Across AZs:** Distributes traffic across multiple Availability Zones, helping applications remain available if one AZ experiences problems.
+- **Separate Public and Private Traffic:** Can route external user traffic and internal application traffic separately, improving security and traffic management.
+
+### Why Load Balancers Are Important
+
+- Improve application performance and responsiveness.
+- Prevent individual instances from becoming overloaded.
+- Provide automatic traffic redirection during instance failures.
+- Support secure and highly available architectures.
+- Provide a single DNS endpoint for users to access applications.
+
+**Key Takeaway:** Load balancers do more than distribute traffic. They improve scalability, handle failures, perform health checks, support secure connections, and help maintain high availability across multiple Availability Zones.
+
+## 6.8. Why Use an Elastic Load Balancer (ELB)?
+
+### Key Concepts
+
+- **ELB (Elastic Load Balancing):** AWS-managed load balancing service that distributes incoming traffic across multiple targets.
+- **Fully Managed:** AWS handles the underlying infrastructure, maintenance, updates, and availability.
+- **Less Configuration:** You configure traffic routing rules while AWS manages the load balancer infrastructure.
+
+### Benefits of ELB
+
+- **High Availability:** AWS manages the infrastructure to help keep the load balancer available.
+- **Automatic Maintenance:** AWS handles upgrades, patches, and maintenance.
+- **Reduced Management:** No need to manage, monitor, scale, or maintain your own load balancer infrastructure.
+- **AWS Integration:** Works seamlessly with other AWS services.
+
+### ELB Integrations
+
+- **EC2:** Distributes traffic across EC2 instances.
+- **Auto Scaling Groups:** Automatically sends traffic to newly added instances and stops routing to removed or unhealthy instances.
+- **AWS Certificate Manager (ACM):** Manages SSL/TLS certificates used for HTTPS connections.
+- **CloudWatch:** Monitors load balancer performance, traffic, and health.
+- **Route 53:** Integrates with DNS routing.
+- **AWS WAF:** Helps protect applications against common web attacks.
+- **Global Accelerator:** Improves application availability and performance for users across different regions.
+
+### Managed vs Self-Managed Load Balancers
+
+| Self-Managed | Elastic Load Balancer |
+|---|---|
+| You manage maintenance and updates. | AWS handles maintenance and updates. |
+| You manage scaling and monitoring. | AWS manages the underlying infrastructure. |
+| Requires more administration. | Requires less operational effort. |
+| May cost less upfront. | Has AWS service charges. |
+
+**Key Takeaway:** ELB is a fully managed AWS load balancing service. Although it may cost more than running your own load balancer, it reduces operational work and integrates with services such as EC2, Auto Scaling, CloudWatch, and ACM.
+
+## 6.9. Health Checks
+
+### Key Concepts
+
+- **Health Checks:** Allow a load balancer to determine whether EC2 instances are healthy and able to handle incoming requests.
+- Without health checks, a load balancer might continue sending traffic to failed or unresponsive instances.
+
+### How Health Checks Work
+
+- The load balancer regularly sends requests to instances on a specified port and route.
+- A common example is an HTTP request to a `/health` endpoint.
+- **Healthy Response:** If the instance returns an expected status code, such as `200 OK`, it is considered healthy.
+- **Unhealthy Response:** If the instance fails to respond or returns an unexpected status code, it is marked as unhealthy.
+- The load balancer stops sending traffic to unhealthy instances.
+
+### Why Health Checks Matter
+
+- **Automatic Monitoring:** Continuously checks instance health without manual intervention.
+- **Traffic Redirection:** Sends requests only to healthy instances.
+- **Fault Tolerance:** Redirects traffic to remaining healthy instances when one fails.
+- **User Experience:** Helps prevent users from accessing failed or unresponsive servers.
+
+### Example
+
+- An application runs across multiple EC2 instances behind a load balancer.
+- One instance becomes unresponsive due to high CPU usage.
+- The health check detects the problem and marks the instance as unhealthy.
+- The load balancer stops routing traffic to that instance.
+- Remaining healthy instances continue handling requests.
+- Once the failed instance recovers and passes its health checks, it can receive traffic again.
+
+**Key Takeaway:** Health checks allow load balancers to automatically detect unhealthy instances and redirect traffic to healthy ones, improving application availability and reliability.
+
+## 6.10. Types of Load Balancers on AWS
+
+### Types
+- **CLB (Classic):** Older generation; supports basic HTTP, HTTPS, TCP, and SSL traffic.
+- **ALB (Application):** Layer 7; supports HTTP, HTTPS, and WebSocket. Routes based on URLs, headers, and other request content. Ideal for web apps and microservices.
+- **NLB (Network):** Layer 4; supports TCP, UDP, and TLS. Designed for high throughput and very low latency.
+- **GWLB (Gateway):** Layer 3; used to deploy and scale network appliances such as firewalls and intrusion detection systems.
+
+### Internal vs External
+- **Internal:** Routes traffic within a VPC.
+- **External:** Handles traffic from the public internet.
+
+### Choosing a Load Balancer
+- **ALB:** Modern web applications and content-based routing.
+- **NLB:** High-volume traffic requiring low latency.
+- **GWLB:** Firewalls and advanced network security.
+- **CLB:** Legacy applications.
+
+**Key Takeaway:** Choose ALB for web applications, NLB for high-performance network traffic, and GWLB for network appliances.
+
+## 6.11. Load Balancer Security Groups
+
+![alt text](image-9.png)
+
+### Load Balancer Security Group
+- Allows public traffic from `0.0.0.0/0`.
+- Port **80:** HTTP traffic.
+- Port **443:** HTTPS traffic.
+
+### EC2 Security Group
+- Allows traffic on port **80** (or the configured application port).
+- Sets the **load balancer's security group as the source**.
+- Prevents direct public access to EC2 instances.
+
+### Traffic Flow
+1. Users connect to the load balancer.
+2. The load balancer forwards traffic to EC2 instances.
+3. EC2 instances accept traffic only from the load balancer.
+
+**Key Takeaway:** Expose the load balancer to users, but restrict EC2 access to traffic coming through the load balancer.
+
+## 6.12. Application Load Balancer (ALB)
+
+- Operates at **Layer 7 (Application Layer)**.
+- Handles HTTP and HTTPS traffic.
+- Routes requests based on URLs, headers, and cookies.
+- Distributes traffic across multiple target groups and applications.
+- Supports multiple applications on one EC2 instance, useful for containers.
+- Supports **HTTP/2** and **WebSockets** for efficient communication and real-time updates.
+
+**Key Takeaway:** ALB is ideal for modern web applications because it routes traffic based on request content and supports advanced web protocols.
+
+### ALB Advanced Features
+
+![alt text](image-10.png)
+
+- **Multiple Target Groups:** Routes traffic to EC2 instances, Lambda functions, or containers.
+- **Path-Based Routing:** Routes requests based on URL paths (e.g. `/users`, `/posts`).
+- **Host-Based Routing:** Routes requests based on domain names.
+- **Query String & Header Routing:** Routes based on query parameters or HTTP headers e.g Headers(coderco.io/id=456&order=false)
+- **Container Support:** Works with Docker and Amazon ECS.
+- **Dynamic Port Mapping:** Directs traffic to containers running on different ports.
+
+### Benefits
+- Ideal for microservices and container-based applications.
+- One ALB can route traffic to multiple applications.
+- Reduces the need for separate load balancers, lowering costs and simplifying management.
+
+**Key Takeaway:** ALB supports flexible, content-based routing, allowing multiple services to share one load balancer.
+
+### ALB HTTP Traffic Routing
+
+- Users send HTTP/HTTPS requests to the ALB.
+- The ALB examines each request and routes it to the correct **target group** based on configured rules (paths, hosts, etc.).
+- Target groups can contain EC2 instances, ECS containers, or Lambda functions.
+- **Health checks** identify unhealthy targets; the ALB stops sending traffic to them.
+- Separate target groups allow services to operate and scale independently.
+
+**Example:**
+- `/users` → User service
+- `/search` → Search service
+
+**Key Takeaway:** ALB routes web requests to the appropriate healthy target group, making it ideal for microservices and multi-service applications.
+
+### ALB Target Groups
+
+- **Target groups** are collections of resources that receive traffic from an ALB.
+- Supported targets:
+  - **EC2 instances:** Often managed by Auto Scaling Groups.
+  - **ECS tasks:** Containers running applications.
+  - **Lambda functions:** Process HTTP requests as events.
+  - **Private IP addresses:** Direct routing to private resources.
+- **Multiple target groups:** One ALB can route traffic to different services.
+- **Health checks:** Monitor target health and stop routing traffic to unhealthy targets.
+
+**Key Takeaway:** Target groups define where ALB sends traffic and help services scale independently.
+
+### ALB – Good to Know
+
+#### 1. DNS Name
+- Every ALB receives an AWS-managed DNS hostname, typically ending in `elb.amazonaws.com`.
+- Clients use this hostname to access applications through the load balancer.
+- To use a custom domain, create a DNS record in **Route 53** pointing to the ALB.
+
+#### 2. Client IP Address
+- The ALB terminates the client's connection and creates a separate connection to the backend server.
+- As a result, the backend may see the ALB's private IP instead of the original client's IP.
+- ALB uses HTTP headers to forward the original connection information.
+
+#### 3. Forwarded Headers
+
+| Header | Information |
+|---|---|
+| `X-Forwarded-For` | Original client IP address |
+| `X-Forwarded-Port` | Original client port |
+| `X-Forwarded-Proto` | Original protocol (HTTP/HTTPS) |
+
+#### 4. Why These Headers Matter
+- **Logging:** Identify the actual client IP.
+- **Security:** Apply IP-based access controls and rate limiting.
+- **Auditing:** Track where requests originate.
+- **Application behavior:** Detect whether clients connected using HTTP or HTTPS.
+
+**Key Takeaway:** ALB forwards original client details through HTTP headers. Configure backend applications to read these headers when the real client information is required.
+
+## 6.13. Network Load Balancer (NLB)
+
+### Key Features
+- Operates at **Layer 4 (Transport Layer)**.
+- Supports **TCP, UDP, and TLS** traffic.
+- Designed for extremely high performance and low latency.
+- Handles millions of requests per second.
+- Ideal for real-time applications, financial services, gaming, and communication systems.
+
+### Static IP Addresses
+- Provides one static IP address per Availability Zone.
+- Supports **Elastic IPs** for fixed, predictable IP addresses.
+- Useful when clients or external systems require IP whitelisting.
+
+### When to Use NLB
+- Applications requiring very low latency.
+- High-throughput workloads.
+- TCP/UDP-based applications, such as DNS and online gaming.
+- Services requiring fixed IP addresses.
+
+**Key Takeaway:** NLB is designed for high-performance applications that need low latency, massive traffic capacity, and static IP addresses. It has additional costs and is not covered by the AWS Free Tier.
+
+### NLB – TCP (Layer 4)
+
+- Operates at the **Transport Layer (Layer 4)**.
+- Forwards TCP and UDP traffic based on configured ports and protocols.
+- Routes traffic to different target groups, such as EC2 instances.
+- Does not inspect HTTP headers or perform Layer 7 content-based routing.
+- Does not terminate SSL/TLS connections in the same way as an ALB.
+
+### Example
+- TCP traffic on one port → User application target group.
+- HTTP traffic on another port → Search application target group.
+
+![alt text](image-11.png)
+
+### NLB vs ALB
+- **NLB:** Focuses on speed, low latency, and raw network performance.
+- **ALB:** Understands HTTP/HTTPS requests and supports content-based routing.
+
+**Key Takeaway:** Use NLB when performance and low-latency TCP/UDP traffic matter most. Use ALB when you need HTTP/HTTPS inspection and advanced routing.
+
+## 6.14. Sticky Sessions (Session Affinity)
+
+### What Are Sticky Sessions?
+- Ensure a client is consistently routed to the **same backend instance**.
+- Use cookies to remember which instance the client is connected to.
+- Cookie expiration settings control how long the session affinity lasts.
+
+### When to Use Them
+- Applications storing session data locally on individual instances.
+- E-commerce carts or user sessions that aren't shared between servers.
+
+### Disadvantages
+- Can cause **uneven traffic distribution** if too many users stick to one instance.
+- May overload individual instances.
+- Reduces the load balancer's ability to distribute traffic evenly.
+
+**Key Takeaway:** Use sticky sessions when users need to remain connected to the same instance, but avoid them when possible if even traffic distribution is more important. Shared session storage can reduce the need for stickiness.
+
+## 6.15. SSL/TLS – Basics
+
+### What Are SSL/TLS Certificates?
+- Enable **encryption in transit** (data is encrypted while travelling between clients and servers).
+- Protect data from being intercepted or read by unauthorised parties.
+- SSL (Secure Sockets Layer) is outdated; **TLS (Transport Layer Security)** is its modern replacement.
+- The term "SSL certificate" is still commonly used, but modern certificates use TLS.
+
+### Certificate Authorities (CAs)
+- Trusted organisations that verify website identities and issue certificates.
+- Examples:
+  - DigiCert
+  - GoDaddy
+  - GlobalSign
+  - Let's Encrypt
+
+### Certificate Expiration
+- Certificates have an expiry date and must be renewed.
+- Expired certificates cause browser security warnings and can damage user trust.
+- AWS Certificate Manager (ACM) can help manage certificates and renew eligible certificates automatically.
+
+**Key Takeaway:** TLS certificates encrypt communication and verify website identity. Keep certificates valid and renewed to maintain secure connections.
+
+### Load Balancer – SSL/TLS Certificates
+
+#### Certificate Management
+- Load balancers use **X.509 certificates** (SSL/TLS certificates) to secure HTTPS connections.
+- **AWS Certificate Manager (ACM)** can create, renew, and manage certificates.
+- You can also upload your own certificates.
+
+#### HTTPS Listeners
+When configuring an HTTPS listener, you can:
+- Set a **default certificate** used when no other certificate matches.
+- Add multiple certificates for different domains.
+- Use **SNI (Server Name Indication)** to select the correct certificate based on the requested hostname.
+- Configure security policies to control supported SSL/TLS versions and ciphers.
+
+#### Traffic Flow
+1. Client connects to the load balancer using **HTTPS** (encrypted).
+2. The load balancer terminates the TLS connection.
+3. It forwards requests to EC2 instances using HTTP (unencrypted) within the VPC, if configured this way.
+
+**Key Takeaway:** Load balancers handle HTTPS encryption using TLS certificates. For end-to-end encryption, configure HTTPS between the load balancer and backend instances as well.
+
+### SSL – Server Name Indication (SNI)
+
+#### What Is SNI?
+- Allows multiple SSL/TLS certificates to be used on the same load balancer or server.
+- Enables multiple websites with different domain names to share one IP address.
+
+#### How It Works
+1. Client connects to the server.
+2. During the TLS handshake, the client sends the requested hostname.
+3. The server selects the matching SSL/TLS certificate.
+4. If no certificate matches, the default certificate is used.
+
+#### AWS Support
+- Supported by **ALB, NLB, and CloudFront**.
+- Not supported by the older **Classic Load Balancer (CLB)**.
+
+**Key Takeaway:** SNI allows one load balancer to host multiple domains with different certificates without requiring a separate IP address for each domain.
+
+### SSL Certificates Across Load Balancer Types
+
+| Load Balancer | SSL/TLS Certificate Support |
+|---|---|
+| **CLB** | Supports one certificate per load balancer. Multiple domains with different certificates require separate CLBs. |
+| **ALB** | Supports multiple certificates using SNI. |
+| **NLB** | Supports multiple certificates using SNI. |
+
+### Key Differences
+- **CLB:** Limited certificate flexibility; can become costly when hosting multiple domains.
+- **ALB:** Supports multiple domains and certificates through SNI.
+- **NLB:** Also supports multiple certificates through SNI, suitable for high-performance applications requiring TLS.
+
+**Key Takeaway:** ALB and NLB offer more flexible SSL/TLS certificate management through SNI, while CLB is limited to one certificate per load balancer.
+
+## 6.16. Connection Draining (Deregistration Delay)
+
+### What Is Connection Draining?
+- Allows existing requests to finish before an instance is removed from a load balancer.
+- The load balancer stops sending new requests to the instance but allows active connections to complete.
+- Prevents interruptions when instances become unhealthy or are removed during scaling.
+
+### AWS Terminology
+- **CLB:** Connection Draining.
+- **ALB/NLB:** Deregistration Delay.
+
+### Configuration
+- Default: **300 seconds (5 minutes)**.
+- Can be configured from **0 to 3,600 seconds**.
+- Short requests may need a shorter delay.
+- Set to `0` to disable the waiting period.
+
+**Key Takeaway:** Connection draining provides smoother deployments and scaling by allowing existing requests to finish before removing an instance.
+
+## 6.17. Auto Scaling Groups (ASG)
+
+### What Is an ASG?
+- Automatically adjusts the number of running EC2 instances based on demand.
+- **Scale Out:** Adds instances when traffic increases.
+- **Scale In:** Removes instances when demand decreases.
+
+![alt text](image-12.png)
+
+### Key Features
+- Maintains a configured minimum and maximum number of instances.
+- Automatically registers new instances with a load balancer.
+- Replaces unhealthy or terminated instances.
+- Helps maintain application availability while controlling costs.
+
+### Cost
+- ASGs are free; you only pay for the AWS resources they manage, such as EC2 instances.
+
+**Key Takeaway:** ASGs automatically add, remove, and replace EC2 instances to match demand, maintain availability, and avoid unnecessary costs.
+
+### Auto Scaling Groups with Load Balancers
+
+#### How They Work Together
+- **Users:** Send traffic to the application.
+- **Load Balancer (ALB):** Distributes incoming traffic across EC2 instances.
+- **Health Checks:** Detect unhealthy instances and stop sending traffic to them.
+- **Auto Scaling Group (ASG):** Automatically adds instances during high demand and removes them when demand decreases.
+
+#### Using Custom AMIs
+- Create a custom **AMI** containing pre-installed software and configurations.
+- When the ASG scales out, new EC2 instances launch using this AMI.
+- New instances are ready with the required software and configuration.
+
+#### Example
+During a major sales event:
+1. Traffic increases.
+2. ASG launches additional EC2 instances.
+3. Load balancer distributes traffic across healthy instances.
+4. When traffic decreases, ASG removes unnecessary instances.
+
+![alt text](image-13.png)
+
+**Key Takeaway:** The load balancer distributes traffic, while the ASG adjusts the number of EC2 instances. Together, they provide scalability, availability, and cost efficiency.
+
+### Auto Scaling Group Attributes
+
+#### 1. Launch Template
+Defines how new EC2 instances are created. Preferred over older Launch Configurations.
+
+Key settings:
+- **AMI:** Pre-configured operating system and software.
+- **Instance Type:** CPU, memory, and compute capacity.
+- **User Data:** Startup scripts to install packages or configure software.
+- **EBS Volumes:** Storage attached to instances.
+- **Security Groups:** Control inbound and outbound traffic.
+- **SSH Key Pair:** Allows secure instance access.
+- **IAM Role:** Grants instances permission to access AWS services without storing access keys.
+- **Network/Subnet:** Defines where instances are launched.
+- **Load Balancer:** Allows new instances to be registered automatically.
+
+#### 2. ASG Settings
+- **Minimum Capacity:** Minimum number of instances.
+- **Maximum Capacity:** Maximum number of instances.
+- **Desired Capacity:** Target number of instances to maintain.
+- **Scaling Policies:** Define when and how the ASG scales in or out.
+
+**Key Takeaway:** Launch templates ensure consistent EC2 configurations, while ASG settings control instance capacity and scaling behaviour.
+
+### Auto Scaling – CloudWatch Alarms & Scaling Policies
+
+#### CloudWatch Alarms
+- Monitor metrics such as CPU utilisation and custom metrics.
+- Trigger actions when metrics reach configured thresholds.
+
+#### Scaling Policies
+- **Scale Out:** Adds EC2 instances when demand increases (e.g. high CPU usage).
+- **Scale In:** Removes EC2 instances when demand decreases (e.g. low CPU usage at night).
+
+#### How They Work Together
+1. CloudWatch monitors ASG metrics.
+2. An alarm triggers when a threshold is reached.
+3. The ASG scaling policy takes action.
+4. Instances are added or removed automatically.
+
+**Key Takeaway:** CloudWatch monitors performance, while ASG scaling policies automatically adjust EC2 capacity to match demand and control costs.
+
+### Auto Scaling – Scaling Policies
+
+Auto Scaling Groups (ASGs) use scaling policies to automatically adjust the number of EC2 instances based on demand.
+
+#### 1. Target Tracking Scaling
+- Easiest scaling policy to configure.
+- Set a target metric that AWS should maintain.
+- AWS automatically adds or removes instances to maintain the target.
+- Example: Maintain average CPU utilization at **40%**.
+
+#### 2. Simple / Step Scaling
+- Uses **CloudWatch alarms** to trigger scaling actions.
+- You define thresholds and how many instances to add or remove.
+- Examples:
+  - CPU above 70% → add 2 instances.
+  - CPU below 30% → remove 1 instance.
+- Provides more control over scaling behavior.
+
+#### 3. Scheduled Scaling
+- Adjusts capacity at predefined times.
+- Useful when demand patterns are predictable.
+- Examples:
+  - Increase instances every Monday at 10 AM.
+  - Reduce capacity during predictable quiet periods.
+  - Scale up before a major sales event.
+
+**Key Takeaway**
+- **Target Tracking:** Maintain a chosen metric target.
+- **Step Scaling:** React to CloudWatch alarms and thresholds.
+- **Scheduled Scaling:** Scale based on predictable time patterns.
+
+ASGs automate capacity adjustments, helping applications handle changing demand while avoiding unnecessary EC2 costs.
+
