@@ -1596,3 +1596,141 @@ Auto Scaling Groups (ASGs) use scaling policies to automatically adjust the numb
 
 ASGs automate capacity adjustments, helping applications handle changing demand while avoiding unnecessary EC2 costs.
 
+# 7. Containers on AWS
+
+## 7.1. Docker and Containers
+
+### What Is Docker?
+- **Docker** is a platform used to build, ship, and run applications.
+- Packages an application and everything it needs into a portable unit called a **container**.
+- Helps applications run consistently across different environments.
+
+### What Is a Container?
+A **container** is a lightweight, portable package containing everything an application needs to run, including:
+- Application code
+- Libraries and dependencies
+- Runtime environment
+- Other required software components
+
+Containers help solve the **"it works on my machine"** problem by ensuring consistent behavior across development, testing, and production.
+
+### Benefits of Docker Containers
+
+1. **Portability:** Run containers in any environment that supports Docker.
+2. **Consistency:** Applications behave consistently across development, staging, and production.
+3. **Speed:** Containers start quickly and use fewer resources than traditional virtual machines.
+4. **Simplicity:** Package application requirements together to simplify deployment.
+
+### Docker Images vs. Containers
+
+| Docker Image | Docker Container |
+|---|---|
+| Blueprint for an application | Running instance of an image |
+| Contains application code and dependencies | Executes the packaged application |
+| Used to create containers | Created from images |
+
+**How it works:**
+1. Package the application into a Docker image.
+2. Use Docker to create a container from that image.
+3. Run the container on a supported system, such as a local machine, server, or cloud environment.
+
+**Key Takeaway**
+Docker packages applications and their dependencies into portable containers. Images are the blueprints; containers are the running instances. This makes deployment faster, more consistent, and more portable than traditional approaches.
+
+## 7.2. Docker on an Operating System
+
+### How Docker Works on a Host
+- Docker Engine (container runtime) is installed on a host, such as an EC2 instance or local machine.
+- Instead of installing applications directly on the host OS, Docker runs each application inside its own container.
+- Multiple containers run on the same host and share its resources.
+
+### How Containers Work
+- Each container runs an application and its required dependencies.
+- Containers are isolated from one another, keeping processes, file systems, and application environments separate.
+- All containers share the host OS kernel.
+- Containers share host resources such as CPU, memory, and networking.
+
+### Containers vs. Virtual Machines
+- **Containers:** Share the host OS kernel, making them lightweight, fast to start, and resource-efficient.
+- **Virtual Machines:** Each VM runs its own guest OS, requiring more resources.
+
+### Example
+A server can run separate containers for:
+- Java application
+- NGINX web server
+- MySQL database
+
+Each container can have its own dependencies and software versions. For example, different Java versions can run in separate containers without conflicting.
+
+### Benefits
+- **Isolation:** Applications run independently.
+- **Efficiency:** Containers share the host kernel and use fewer resources.
+- **Consistency:** Applications behave consistently across development, staging, and production.
+- **Fewer conflicts:** Separate dependencies and versions avoid compatibility issues.
+
+**Key Takeaway**
+Docker allows multiple isolated applications to run on one host OS through separate containers. Containers share the host kernel, making them lighter and faster than VMs while keeping application environments separate.
+
+## 7.3. Where Docker Images Are Stored
+
+### What Is a Docker Image?
+- A **Docker image** is a blueprint containing everything an application needs to run:
+  - Application code
+  - Libraries and dependencies
+  - Configuration
+- Images are used to create running containers.
+
+### Docker Registries
+A **Docker registry** stores and distributes Docker images.
+
+- **Repository:** A collection of related Docker images.
+- Registries can be public or private.
+
+### 1. Docker Hub
+- Largest and most widely used public Docker image registry.
+- Hosts many open-source and official images.
+- Provides base images for technologies such as Ubuntu, NGINX, and MySQL.
+- Users can pull existing images or push their own images.
+- Similar to GitHub, but designed for Docker images.
+
+### 2. Amazon ECR (Elastic Container Registry)
+- AWS-managed Docker image registry.
+- Integrates with AWS services.
+- Stores and manages container images.
+- Supports:
+  - **Private repositories:** Access restricted to authorized users.
+  - **Public repositories:** Images shared through the ECR Public Gallery.
+
+### Public vs. Private Registries
+
+| Public Registry | Private Registry |
+|---|---|
+| Images can be accessed by the public | Access restricted to authorized users |
+| Useful for sharing images | Useful for organizational applications |
+| Examples: Docker Hub public repositories, ECR Public Gallery | Example: Amazon ECR private repositories |
+
+**Key Takeaway**
+Docker images are stored in registries. **Docker Hub** is a popular public registry, while **Amazon ECR** provides AWS-integrated storage for both public and private container images.
+
+## 7.4. Docker Containers vs. Virtual Machines
+
+Both isolate applications, but they work differently.
+
+| Virtual Machines (VMs) | Docker Containers |
+|---|---|
+| Virtualize hardware | Virtualize the OS |
+| Each VM has its own guest OS | Share the host OS kernel |
+| Managed by a hypervisor | Managed by Docker Engine |
+| Heavier and resource-intensive | Lightweight and resource-efficient |
+| Slower to start | Faster to start |
+| Run multiple operating systems | Isolate applications and dependencies |
+
+![alt text](image-14.png)
+
+### Key Differences
+- **VMs:** Each VM runs a complete operating system with allocated resources.
+- **Containers:** Run isolated applications while sharing the host OS kernel.
+
+**Key Takeaway**
+VMs virtualize hardware, while Docker containers virtualize at the OS level. Containers are generally faster, lighter, and more resource-efficient.
+
