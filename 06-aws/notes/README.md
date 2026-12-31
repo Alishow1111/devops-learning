@@ -2383,14 +2383,7 @@ For high availability, deploy a NAT Gateway in each AZ containing private resour
 
 ### NAT Gateway vs NAT Instance
 
-| Feature | NAT Instance |
-|---|---|
-| **Availability** | No built-in high availability; requires a failover script to switch to another instance |
-| **Bandwidth** | Depends on the EC2 instance type |
-| **Maintenance** | You manage patches, software updates, and the EC2 instance |
-| **Cost** | Based on EC2 instance type and size, plus network charges |
-| **Security groups** | Can attach security groups like any other EC2 instance |
-| **Bastion Host** | Can also act as a Bastion Host (see **9.7**); NAT Gateways only forward traffic |
+<img width="857" height="366" alt="image" src="https://github.com/user-attachments/assets/c9a57d58-2240-46d5-9be2-7319cb5db113" />
 
 ### Choosing Between Them
 - **NAT Gateway:** Best for high-bandwidth, highly available setups with minimal management.
