@@ -1598,139 +1598,778 @@ ASGs automate capacity adjustments, helping applications handle changing demand 
 
 # 7. Containers on AWS
 
-## 7.1. Docker and Containers
 
-### What Is Docker?
-- **Docker** is a platform used to build, ship, and run applications.
-- Packages an application and everything it needs into a portable unit called a **container**.
-- Helps applications run consistently across different environments.
+## 7.1. Container-Related Services on AWS
 
-### What Is a Container?
-A **container** is a lightweight, portable package containing everything an application needs to run, including:
-- Application code
-- Libraries and dependencies
-- Runtime environment
-- Other required software components
+AWS provides several services for running, managing, and storing containers.
 
-Containers help solve the **"it works on my machine"** problem by ensuring consistent behavior across development, testing, and production.
+### 1. Amazon ECS (Elastic Container Service)
+- AWS-managed container orchestration service.
+- Runs and manages Docker containers.
+- Lets you define how many containers to run, which images to use, and how they interact.
+- AWS manages the orchestration platform.
 
-### Benefits of Docker Containers
+![alt text](image-15.png)
 
-1. **Portability:** Run containers in any environment that supports Docker.
-2. **Consistency:** Applications behave consistently across development, staging, and production.
-3. **Speed:** Containers start quickly and use fewer resources than traditional virtual machines.
-4. **Simplicity:** Package application requirements together to simplify deployment.
+### 2. Amazon EKS (Elastic Kubernetes Service)
+- AWS-managed Kubernetes service.
+- Uses open-source Kubernetes for container orchestration.
+- AWS manages the Kubernetes control plane.
+- Supports Kubernetes features such as scaling and load balancing.
 
-### Docker Images vs. Containers
+### 3. AWS Fargate
+- Serverless compute engine for containers.
+- Works with both ECS and EKS.
+- Removes the need to manage EC2 instances or underlying servers.
+- You define your container workload; Fargate provisions and manages the infrastructure.
 
-| Docker Image | Docker Container |
+![alt text](image-16.png)
+
+### 4. Amazon ECR (Elastic Container Registry)
+- Managed repository for storing, managing, and retrieving container images.
+- Similar to Docker Hub, but integrated with AWS.
+- Supports private repositories and public image sharing.
+
+### Quick Comparison
+
+| Service | Main Purpose |
 |---|---|
-| Blueprint for an application | Running instance of an image |
-| Contains application code and dependencies | Executes the packaged application |
-| Used to create containers | Created from images |
-
-**How it works:**
-1. Package the application into a Docker image.
-2. Use Docker to create a container from that image.
-3. Run the container on a supported system, such as a local machine, server, or cloud environment.
+| **ECS** | AWS container orchestration |
+| **EKS** | Managed Kubernetes |
+| **Fargate** | Serverless container compute |
+| **ECR** | Container image storage |
 
 **Key Takeaway**
-Docker packages applications and their dependencies into portable containers. Images are the blueprints; containers are the running instances. This makes deployment faster, more consistent, and more portable than traditional approaches.
+- **ECS:** Run and orchestrate containers using AWS.
+- **EKS:** Run containers using Kubernetes.
+- **Fargate:** Run containers without managing servers.
+- **ECR:** Store and manage container images.
 
-## 7.2. Docker on an Operating System
+## 7.2. Amazon ECS – IAM Roles
 
-### How Docker Works on a Host
-- Docker Engine (container runtime) is installed on a host, such as an EC2 instance or local machine.
-- Instead of installing applications directly on the host OS, Docker runs each application inside its own container.
-- Multiple containers run on the same host and share its resources.
+With the **EC2 launch type**, ECS uses two main IAM roles:
 
-### How Containers Work
-- Each container runs an application and its required dependencies.
-- Containers are isolated from one another, keeping processes, file systems, and application environments separate.
-- All containers share the host OS kernel.
-- Containers share host resources such as CPU, memory, and networking.
+### 1. EC2 Instance Profile
+- Used by the EC2 instances running ECS containers.
+- Provides permissions to the **ECS agent** running on each instance.
+- Allows the agent to:
+  - Communicate with ECS and report container status.
+  - Send logs to CloudWatch.
+  - Pull container images from ECR.
+  - Access required AWS services.
 
-### Containers vs. Virtual Machines
-- **Containers:** Share the host OS kernel, making them lightweight, fast to start, and resource-efficient.
-- **Virtual Machines:** Each VM runs its own guest OS, requiring more resources.
+### 2. ECS Task Role
+- Defines the AWS permissions available to a running ECS task/container.
+- Configured in the ECS task definition.
+- Different tasks can have different permissions.
+
+**Example:**
+- Task A: Read files from S3.
+- Task B: Read and write data in DynamoDB.
+
+### Key Difference
+
+| EC2 Instance Profile | ECS Task Role |
+|---|---|
+| Permissions for the EC2 instance and ECS agent | Permissions for the application running in the task |
+| Supports ECS agent operations | Supports application access to AWS services |
+| Used with EC2 launch type | Assigned to individual tasks |
+
+![alt text](image-17.png)
+
+**Key Takeaway**
+The EC2 instance profile gives permissions to the ECS agent, while the ECS task role gives permissions to the application running inside a task. Follow the principle of **least privilege**: grant only the permissions each component needs.
+
+## 7.3. Amazon ECS – Load Balancer Integrations
+
+ECS supports different load balancers depending on application requirements.
+
+### 1. Application Load Balancer (ALB)
+- Operates at **Layer 7 (Application)**.
+- Supports HTTP and HTTPS traffic.
+- Best choice for most ECS web applications and microservices.
+- Supports path-based routing to different ECS services or tasks.
+- Example: `/api` routes to the API service, while `/frontend` routes to the frontend service.
+
+![alt text](image-18.png)
+
+### 2. Network Load Balancer (NLB)
+- Operates at **Layer 4 (Transport)**.
+- Supports TCP, UDP, and TLS traffic.
+- Designed for high throughput and low latency.
+- Suitable for gaming, real-time messaging, and AWS PrivateLink integrations.
+- Does not support advanced Layer 7 routing, such as path-based routing.
+
+### 3. Classic Load Balancer (CLB)
+- Older generation load balancer.
+- Has fewer features than ALB and NLB.
+- Does not support Fargate.
+- Mainly used for legacy applications.
+
+### Quick Comparison
+
+| Load Balancer | Layer | Best Use |
+|---|---|---|
+| **ALB** | Layer 7 | Web apps, HTTP/HTTPS, microservices |
+| **NLB** | Layer 4 | High performance, TCP/UDP, low latency |
+| **CLB** | Layer 4/7 | Legacy applications |
+
+**Key Takeaway**
+- **ALB:** Default choice for most ECS web applications.
+- **NLB:** Choose for high-performance, low-latency workloads.
+- **CLB:** Mainly for legacy compatibility.
+
+## 7.4. Amazon ECS – Service Auto Scaling
+
+ECS Service Auto Scaling automatically increases or decreases the desired number of ECS tasks based on demand.
+
+### Scaling Metrics
+ECS uses **AWS Application Auto Scaling** and can scale based on:
+- **CPU Utilization:** Average CPU usage of the ECS service.
+- **Memory Utilization:** Average memory usage (RAM).
+- **ALB Request Count per Target:** Number of requests handled by each load balancer target.
+
+### Scaling Policy Types
+
+1. **Target Tracking**
+   - Scales to maintain a target value for a specific CloudWatch metric.
+   - Example: Maintain average CPU utilization at 50%.
+
+2. **Step Scaling**
+   - Scales based on specified CloudWatch alarms.
+   - Example: Add tasks when CPU usage exceeds a threshold.
+
+3. **Scheduled Scaling**
+   - Scales at predefined dates and times.
+   - Useful for predictable traffic patterns.
+
+### ECS Scaling vs. EC2 Auto Scaling
+- **ECS Service Auto Scaling:** Adjusts the number of ECS tasks (task level).
+- **EC2 Auto Scaling:** Adjusts the number of EC2 instances (instance level).
+- **Fargate Auto Scaling:** Easier to configure because Fargate is serverless and does not require managing EC2 instances.
+
+**Key Takeaway**
+ECS Service Auto Scaling adjusts the number of running tasks based on CPU, memory, or ALB request metrics. It supports target tracking, step scaling, and scheduled scaling. Remember: ECS scaling manages tasks, while EC2 Auto Scaling manages instances.
+
+## 7.5. Amazon ECR (Elastic Container Registry)
+
+### What Is Amazon ECR?
+- AWS-managed service for storing, managing, and retrieving Docker images.
+- Similar to Docker Hub, but integrated with AWS.
+- Works seamlessly with ECS for deploying container images.
+
+### Repositories
+- **Private repositories:** Store internal or sensitive images with restricted access.
+- **Public repositories:** Share images through the Amazon ECR Public Gallery.
+
+### Key Features
+- **ECS Integration:** ECS tasks can pull container images directly from ECR.
+- **Storage:** Backed by Amazon S3 for durable image storage.
+- **IAM Permissions:** Controls which users and services can access private images.
+- **Vulnerability Scanning:** Scans images for security vulnerabilities.
+- **Image Tagging:** Tags different image versions to manage updates.
+- **Lifecycle Policies:** Automatically remove old or unused images to save storage space.
+
+**Key Takeaway**
+Amazon ECR is AWS's container image registry. It securely stores Docker images, integrates with ECS, controls access through IAM, and provides scanning and lifecycle management features.
+
+## 7.6. Amazon EKS (Elastic Kubernetes Service)
+
+### What Is Amazon EKS?
+- Fully managed AWS service for running **Kubernetes** on AWS.
+- Kubernetes is an open-source container orchestration platform.
+- Automates container deployment, scaling, and management.
+- AWS manages the Kubernetes control plane, including updates and patching.
+
+### EKS vs. ECS
+
+| ECS | EKS |
+|---|---|
+| AWS-native container orchestration | Managed Kubernetes service |
+| Simpler API and AWS-focused | Uses open-source Kubernetes |
+| Tightly integrated with AWS | More portable across cloud platforms |
+| Best for AWS-native workloads | Best for existing Kubernetes workloads |
+
+### EKS Launch Options
+
+1. **EC2**
+   - You manage the worker nodes (EC2 instances).
+   - AWS manages the Kubernetes control plane.
+
+2. **Fargate**
+   - Serverless container execution.
+   - No need to provision or manage EC2 instances.
+
+### Use Cases
+- Migrating existing on-premises Kubernetes workloads to AWS.
+- Running Kubernetes applications across different cloud platforms.
+- Deploying separate EKS clusters across multiple AWS regions.
+
+### Monitoring
+- **CloudWatch Container Insights** collects logs, metrics, and performance data from EKS clusters.
+- Helps troubleshoot and optimize container workloads.
+
+**Key Takeaway**
+Amazon EKS lets you run Kubernetes on AWS without managing the control plane yourself. Choose EKS when you need Kubernetes compatibility, portability, or want to migrate existing Kubernetes workloads to AWS.
+
+## 7.7. Amazon EKS – Architecture Diagram
+
+### Amazon EKS – Architecture Diagram
+
+![alt text](image-19.png)
+
+### Main Components
+
+1. **EKS Worker Nodes**
+   - EC2 instances that run Kubernetes workloads.
+   - Host Kubernetes pods and containers.
+   - Can scale through an Auto Scaling Group (ASG).
+
+2. **Pods**
+   - Smallest deployable unit in Kubernetes.
+   - Contain one or more containers.
+   - Run application workloads on worker nodes.
+
+3. **VPC**
+   - Private network containing the EKS infrastructure.
+   - Allows AWS components to communicate securely.
+
+4. **Availability Zones (AZs)**
+   - EKS infrastructure is distributed across multiple AZs.
+   - Provides high availability and fault tolerance.
+   - If one AZ fails, others can continue running.
+
+5. **Private Subnets**
+   - Host EKS worker nodes.
+   - Keep infrastructure isolated from direct public internet access.
+
+6. **Elastic Load Balancer (ELB)**
+   - Distributes incoming application traffic across worker nodes.
+   - Helps route traffic to healthy nodes.
+
+7. **NAT Gateway**
+   - Allows private-subnet nodes to access the internet outbound.
+   - Used for pulling Docker images and downloading updates.
+   - Avoids exposing worker nodes directly to the public internet.
+   - Typically deployed in each AZ.
+
+### How Everything Works Together
+1. Users send requests to the application.
+2. The load balancer distributes traffic across EKS worker nodes.
+3. Worker nodes run pods containing application containers.
+4. Auto Scaling Groups can add or remove worker nodes based on demand.
+5. NAT Gateways allow private nodes to access external resources.
+6. Multiple AZs provide availability if one zone experiences problems.
+
+**Key Takeaway**
+Amazon EKS uses worker nodes to run pods and containers inside a VPC. Load balancing distributes traffic, Auto Scaling adjusts capacity, NAT Gateways provide outbound internet access, and multiple AZs improve availability and fault tolerance.
+
+## 7.8. Amazon EKS – Node Types
+
+EKS provides three ways to run Kubernetes workloads:
+
+### 1. Managed Node Groups
+- AWS creates and manages the EC2 worker nodes.
+- Nodes run in an EKS-managed Auto Scaling Group.
+- Supports:
+  - **On-Demand Instances:** Pay for usage.
+  - **Spot Instances:** Cheaper, but can be interrupted by AWS.
+- Best for convenience with less infrastructure management.
+
+### 2. Self-Managed Nodes
+- You create, configure, and manage the EC2 worker nodes yourself.
+- Nodes are registered with the EKS cluster.
+- Can use:
+  - EKS-optimized AMIs.
+  - Custom AMIs for greater customization.
+- Supports On-Demand and Spot Instances.
+- Offers more control but requires more maintenance.
+
+### 3. AWS Fargate
+- Serverless option for running EKS pods.
+- No EC2 instances or worker nodes to manage.
+- You define CPU and memory requirements.
+- AWS manages the underlying infrastructure.
+- Easiest to operate, but can be more expensive in some cases.
+
+### Quick Comparison
+
+| Node Type | Management | Main Benefit |
+|---|---|---|
+| Managed Node Groups | AWS manages EC2 nodes | Convenience |
+| Self-Managed Nodes | You manage EC2 nodes | Customization and control |
+| Fargate | AWS manages infrastructure | Serverless, no nodes to manage |
+
+**Key Takeaway**
+- **Managed:** Less operational work.
+- **Self-managed:** More control and responsibility.
+- **Fargate:** Serverless; no worker nodes to manage.
+
+# 8. Serverless
+
+## 8.1. Serverless Overview
+
+### What Is Serverless?
+- Serverless is a cloud computing model where you don't manage the underlying servers or infrastructure.
+- You focus on writing and deploying application code.
+- AWS handles server provisioning, maintenance, and infrastructure management.
+
+### Function as a Service (FaaS)
+- Serverless commonly uses **function-based deployments**.
+- You deploy individual functions that run when triggered by events.
+- With AWS, the main example is **AWS Lambda**.
+- You pay based on execution rather than managing servers continuously.
+
+### Serverless Beyond Functions
+Serverless also includes managed AWS services where AWS handles the underlying infrastructure, such as:
+- **Amazon DynamoDB:** Serverless database.
+- **Amazon SQS:** Managed messaging queue.
+- **Amazon S3:** Managed object storage.
+
+### Important Clarification
+- Serverless does **not** mean there are no servers.
+- Servers still exist, but AWS manages them behind the scenes.
+- You don't need to provision, maintain, or manage them.
+
+**Key Takeaway**
+Serverless lets you focus on application code and business logic instead of infrastructure. AWS manages the servers behind the scenes, allowing applications and services to run without direct server management.
+
+## 8.2. Serverless Services on AWS
+
+AWS offers several serverless services for computing, databases, storage, messaging, and workflows.
+
+### Main AWS Serverless Services
+
+| Service | Purpose |
+|---|---|
+| **AWS Lambda** | Runs code in response to events without managing servers. |
+| **Amazon DynamoDB** | Fully managed, serverless NoSQL database with automatic scaling. |
+| **Amazon Cognito** | Handles user authentication, sign-ups, and logins. |
+| **Amazon API Gateway** | Creates and manages APIs that connect users to backend services such as Lambda. |
+| **Amazon S3** | Serverless object storage for files and static content. |
+| **Amazon SNS** | Sends notifications and distributes messages to subscribers. |
+| **Amazon SQS** | Queues messages between different application components. |
+| **Amazon Kinesis Data Firehose** | Collects and delivers streaming data for analysis and storage. |
+| **Amazon Aurora Serverless** | Managed relational database that automatically adjusts capacity based on demand. |
+| **AWS Step Functions** | Coordinates and monitors workflows involving multiple Lambda functions or AWS services. |
+| **AWS Fargate** | Runs containers without managing underlying EC2 instances. |
+
+### Example: Serverless Web Application Architecture
+
+![alt text](image-20.png)
+
+1. **Users** log in through Amazon Cognito.
+2. **Static content** (HTML, CSS, images) is stored in an S3 bucket.
+3. **API Gateway** receives requests from the application.
+4. **Lambda** executes backend application logic.
+5. **DynamoDB** stores and retrieves application data.
+
+### Key Takeaway
+AWS provides serverless services for almost every application requirement:
+- **Compute:** Lambda
+- **Database:** DynamoDB, Aurora Serverless
+- **Storage:** S3
+- **Authentication:** Cognito
+- **APIs:** API Gateway
+- **Messaging:** SNS and SQS
+- **Workflows:** Step Functions
+- **Containers:** Fargate
+
+These services reduce infrastructure management and can scale automatically based on demand.
+
+## 8.3. Why Use AWS Lambda?
+
+AWS Lambda is a serverless compute service that runs code on demand without managing servers.
+
+### EC2 vs. AWS Lambda
+
+| EC2 | AWS Lambda |
+|---|---|
+| Virtual servers in the cloud | Serverless compute |
+| You manage server configuration and resources | AWS manages infrastructure |
+| Runs continuously until stopped | Runs only when triggered |
+| Pay for running instance time | Pay based on execution and resources used |
+| Scaling requires configuration (e.g. ASG) | Automatically scales |
+| Suitable for long-running applications | Suitable for short-running, event-driven tasks |
+
+### Key Benefits of Lambda
+- **No Server Management:** AWS handles the underlying infrastructure.
+- **Runs on Demand:** Functions execute when triggered by events.
+- **Cost Efficiency:** Pay for execution and resources consumed.
+- **Automatic Scaling:** Adjusts the number of function executions based on demand.
+- **Event-Driven:** Ideal for tasks such as processing files uploaded to S3.
+
+**Key Takeaway**
+With EC2, you manage virtual machines and their scaling. With Lambda, AWS manages the infrastructure, allowing you to focus on code. Lambda is best for short-running, event-driven workloads.
+
+## 8.4. Benefits of AWS Lambda
+
+### 1. Pay-Per-Use Pricing
+- Pay per request and compute time (duration of execution).
+- No need to pay for servers running 24/7.
+- Free Tier (as stated in the course):
+  - 1 million free requests per month.
+  - 400,000 GB-seconds of compute time per month.
+
+### 2. AWS Service Integration
+- Integrates with other AWS services.
+- Examples:
+  - S3 file upload → trigger Lambda.
+  - DynamoDB table changes → trigger Lambda.
+
+### 3. Multiple Programming Languages
+Supports languages such as:
+- Python
+- Node.js
+- Java
+- Go
+
+### 4. Monitoring with CloudWatch
+- Monitors Lambda function executions.
+- Tracks execution frequency and duration.
+- Helps identify errors and troubleshoot issues.
+
+### 5. Configurable Resources
+- Memory can be configured up to 10 GB (as stated in the course).
+- Increasing memory also increases available CPU power and network performance.
+
+**Key Takeaway**
+AWS Lambda is cost-efficient, automatically scalable, integrates with AWS services, supports multiple programming languages, and provides monitoring through CloudWatch—all without managing servers.
+
+## 8.6 AWS Lambda – Language Support
+
+### Supported Languages
+- Node.js (JavaScript)
+- Python
+- Java
+- C# (.NET Core) / PowerShell
+- Ruby
+- Custom Runtime API (community-supported languages such as Rust or Golang)
+
+### Lambda Container Images
+- Container images must implement the **Lambda Runtime API**.
+- For running arbitrary Docker images, **ECS/Fargate** is preferred.
+
+### Key Takeaway
+AWS Lambda supports several built-in language runtimes and custom runtimes. Container images used with Lambda must follow the Lambda Runtime API; use ECS/Fargate for arbitrary Docker images.
+
+## 8.5 Serverless Examples
+
+### 1. Automated Thumbnail Creation
+- **S3 upload:** A user uploads an image to an S3 bucket.
+- **Event trigger:** The upload automatically triggers a Lambda function.
+- **Thumbnail generation:** Lambda processes the original image and creates a smaller thumbnail.
+- **S3 storage:** The thumbnail is saved in a separate S3 bucket or location.
+- **DynamoDB:** Lambda stores image metadata, such as its name and size, in a DynamoDB table.
+
+**Benefits:**
+- Fully automated image processing.
+- No infrastructure or scaling to manage.
+- Lambda runs only when triggered.
+- Pay for Lambda execution, S3 storage, and database usage.
+
+### 2. Scheduled Tasks with EventBridge
+- **Amazon EventBridge:** Schedules events using fixed intervals or cron expressions.
+- **Trigger:** EventBridge invokes a Lambda function on the configured schedule (e.g., every hour).
+- **Lambda execution:** Performs tasks such as:
+  - Backups
+  - Cleanup jobs
+  - Interacting with other AWS services
+
+**Benefits:**
+- No need for a continuously running server.
+- Pay only for Lambda execution.
+- Flexible scheduling: minutes, hours, days, or specific times.
+- Fully managed and event-driven.
+
+### Key Takeaway
+Serverless architectures automate tasks without managing servers. S3 events can trigger Lambda for image processing, while EventBridge can schedule Lambda functions for recurring tasks. You pay for execution rather than maintaining always-running infrastructure.
+
+# 9. AWS Networking
+
+## 9.1 Amazon Networking on AWS
+
+### Core AWS Networking Services
+
+AWS networking connects resources and applications across the cloud. Three key services are:
+
+#### 1. Amazon VPC (Virtual Private Cloud)
+- Provides a private, isolated network within AWS.
+- Allows you to launch and organize AWS resources in your own network.
+- Controls network access and traffic flow through networking configurations and security rules.
+
+#### 2. Amazon Route 53
+- AWS's managed DNS (Domain Name System) service.
+- Translates domain names (e.g., `google.com`) into IP addresses.
+- Routes users to appropriate resources.
+- Supports global traffic routing for performance and availability.
+
+#### 3. Amazon CloudFront
+- AWS's Content Delivery Network (CDN).
+- Delivers content such as images, videos, and website files.
+- Uses geographically distributed locations to serve content closer to users.
+- Improves loading times and user experience for global audiences.
+
+### Important Course Notes
+- VPCs are a foundational part of AWS networking.
+- The upcoming section builds a VPC step by step and explains its components.
+- Resources such as NAT Gateways and NAT Instances may incur additional charges.
+- Delete resources when finished with practical exercises to avoid unnecessary costs.
+
+### Key Takeaway
+AWS networking relies on VPC for private networking, Route 53 for DNS and traffic routing, and CloudFront for fast global content delivery. These services work together to connect and deliver AWS applications efficiently.
+
+## 9.2 Understanding CIDR – IPv4
+
+### What Is CIDR?
+CIDR (Classless Inter-Domain Routing) notation consists of two components:
+
+#### 1. Base IP
+- Represents an IP address contained within the IP range.
+- Examples:
+  - `10.0.0.0`
+  - `192.168.0.0`
+
+#### 2. Subnet Mask
+- Defines how many bits can change within the IP address.
+- Written as a prefix length, such as `/0`, `/24`, or `/32`.
+- Can be represented in two forms:
+
+| CIDR Notation | Subnet Mask |
+|---|---|
+| `/8` | `255.0.0.0` |
+| `/16` | `255.255.0.0` |
+| `/24` | `255.255.255.0` |
+| `/32` | `255.255.255.255` |
+
+### Key Takeaway
+A CIDR block combines a base IP address with a subnet mask (prefix length). The prefix determines the size of the IP range and how many bits are available for addresses within that range.
+
+![alt text](image-21.png)
+
+## 9.3 Public vs Private IP Addresses (IPv4)
+
+### Private IP Addresses
+- The Internet Assigned Numbers Authority (IANA) reserves specific IPv4 address ranges for private networks.
+- Common private IP ranges:
+
+| CIDR Range | Common Usage |
+|---|---|
+| `10.0.0.0/8` | Larger private networks |
+| `172.16.0.0/12` | Commonly used by AWS default VPCs |
+| `192.168.0.0/16` | Commonly used in home networks |
+
+- Private IP addresses are intended for internal networks.
+- They cannot be accessed directly over the public internet.
+
+### Public IP Addresses
+- IP addresses outside the private ranges are generally considered public.
+- Public IP addresses can be accessed from anywhere on the internet.
+- Exception: `127.0.0.0/8` is reserved for loopback addresses, used by a device to refer to itself.
+
+### Key Takeaway
+Private IP addresses are used within internal networks and are not directly accessible from the public internet. Public IP addresses enable communication over the internet.
+
+## 9.4 Default VPC Walkthrough
+
+### What Is the Default VPC?
+- Every new AWS account automatically includes a **Default VPC**.
+- It allows you to start using AWS services without manually creating a network.
+- If you launch an EC2 instance without specifying a VPC or subnet, it is placed in the Default VPC.
+
+### Default VPC Features
+
+- **Internet connectivity:** Comes configured with internet access by default.
+- **Public IPv4 address:** EC2 instances automatically receive a public IPv4 address, allowing internet access.
+- **Private IP address:** Instances also receive a private IP address for internal communication.
+- **DNS names:** Each EC2 instance is assigned public and private IPv4 DNS names, making it easier to connect to the instance.
+
+### Key Takeaway
+The Default VPC provides a ready-to-use network with internet connectivity. EC2 instances launched inside it automatically receive public and private IP addresses and corresponding DNS names.
+
+## 9.5 VPC – Subnets (IPv4)
+
+### What Is a Subnet?
+- A subnet is a smaller network within a VPC.
+- VPCs can be divided into multiple subnets to organize and isolate resources.
+- Subnets can be placed across different Availability Zones (AZs) to improve:
+  - Redundancy
+  - High availability
+- Subnets can be **public or private**, depending on their internet connectivity.
+
+### AWS-Reserved IP Addresses
+
+AWS reserves **5 IP addresses in every subnet**. These addresses cannot be assigned to your resources.
+
+The first four and the last IP address are reserved:
+
+| IP Address | Purpose |
+|---|---|
+| First IP (`.0`) | Network address |
+| Second IP (`.1`) | VPC router |
+| Third IP (`.2`) | Amazon DNS |
+| Fourth IP (`.3`) | Reserved for future AWS use |
+| Last IP (`.255` in a `/24`) | Network broadcast address (reserved by AWS) |
+
+### Calculating Usable IP Addresses
+
+To calculate usable IPs:
+
+**Usable IPs = Total IPs − 5 AWS-reserved IPs**
+
+| Subnet CIDR | Total IPs | Usable IPs |
+|---|---:|---:|
+| `/28` | 16 | 11 |
+| `/27` | 32 | 27 |
+| `/26` | 64 | 59 |
+| `/24` | 256 | 251 |
+
+### Example: Choosing a Subnet Size
+Suppose you need **29 IP addresses** for your instances:
+
+- `/27` provides 32 total IPs, but only 27 are usable. Not enough.
+- `/26` provides 64 total IPs, with 59 usable IPs. This is sufficient.
+
+Therefore, choose a `/26` subnet.
+
+### Key Takeaway
+AWS reserves 5 IP addresses in every subnet, reducing the number available to your resources. Always account for these reserved addresses when choosing a subnet CIDR range.
+
+## 9.6 Internet Gateway (IGW)
+
+### What Is an Internet Gateway?
+- An **Internet Gateway (IGW)** allows resources inside a VPC, such as EC2 instances and ECS resources, to communicate with the internet.
+- Acts as the connection between your VPC and the outside world.
+- Allows resources to send and receive internet traffic.
+
+### Key Features
+- **Horizontally scalable:** Handles increasing amounts of network traffic.
+- **Highly available:** Designed to avoid a single point of failure.
+- **Redundant:** Provides reliable internet connectivity.
+
+### Creating and Attaching an IGW
+- An Internet Gateway is **not created automatically** when you create a VPC.
+- You must:
+  1. Create an Internet Gateway.
+  2. Attach it to your VPC.
+- A VPC can have only **one Internet Gateway attached** at a time.
+- An Internet Gateway can only be attached to one VPC at a time.
+
+### Important: An IGW Alone Does Not Provide Internet Access
+
+Attaching an Internet Gateway to a VPC does not automatically give its resources internet access.
+
+You must also configure the subnet's **route table** to direct internet-bound traffic through the Internet Gateway.
+
+For example:
+- Add a route for `0.0.0.0/0`.
+- Set the Internet Gateway as the route target.
+
+### Key Takeaway
+An Internet Gateway connects a VPC to the internet, but route tables must also be configured to direct traffic through it. Both are necessary for internet connectivity.
+
+## 9.7 Bastion Hosts
+
+### What Is a Bastion Host?
+- A **Bastion Host** is an EC2 instance located in a **public subnet**.
+- It acts as a secure bridge for accessing EC2 instances in a private subnet.
+- Private instances do not have direct internet access, helping protect sensitive systems such as databases and backend applications.
+
+### How Bastion Hosts Work
+
+1. Launch a Bastion Host in a public subnet.
+2. Connect to the Bastion Host using SSH.
+3. From the Bastion Host, SSH into EC2 instances in the private subnet.
+4. Manage or maintain private instances without exposing them directly to the internet.
+
+![alt text](image-22.png)
+
+### Security Group Configuration
+
+**Bastion Host Security Group:**
+- Allow inbound SSH traffic (port 22).
+- Restrict access to trusted public IP ranges, such as your office network.
+
+**Private EC2 Security Group:**
+- Allow inbound SSH traffic from the Bastion Host.
+- Use the Bastion Host's private IP or, preferably, its security group as the source.
+
+### Why Use Bastion Hosts?
+- Provides controlled access to private instances.
+- Prevents private instances from being directly exposed to the internet.
+- Adds an extra layer of security.
+- Allows administrators to perform maintenance and updates securely.
+
+### Key Takeaway
+A Bastion Host provides a secure entry point into a private subnet. Administrators connect to the Bastion Host first, then use SSH to access private EC2 instances without exposing them directly to the internet.
+
+## 9.8 NAT Gateway
+
+### What Is a NAT Gateway?
+- NAT stands for **Network Address Translation**.
+- A NAT Gateway is an AWS-managed service that allows instances in a **private subnet to access the internet**.
+- It allows outbound connections but prevents unsolicited inbound connections from the internet.
+- Common uses include:
+  - Downloading software updates.
+  - Accessing external APIs.
+  - Connecting to external services.
+
+### Key Features
+
+- **Fully managed:** AWS handles maintenance, patches, and updates.
+- **High availability and scalability:** Provides high bandwidth and automatically scales with traffic.
+- **Elastic IP:** Uses an Elastic IP address.
+- **Availability Zone specific:** A NAT Gateway is deployed in a specific AZ.
+- **No security groups:** Unlike NAT Instances, NAT Gateways do not require security groups.
+
+### Important Networking Requirements
+- A NAT Gateway must be created in a **public subnet**.
+- It requires an Internet Gateway (IGW) to access the internet.
+- Private subnet route tables must direct internet-bound traffic (`0.0.0.0/0`) to the NAT Gateway.
+- Instances in the same subnet as the NAT Gateway cannot use it.
+- For availability across multiple AZs, create a separate NAT Gateway in each AZ.
+
+### Bandwidth
+- Starts with **5 Gbps** of bandwidth by default.
+- Automatically scales up to **100 Gbps** according to the course.
+
+### Costs
+- You pay for:
+  - NAT Gateway usage per hour.
+  - Data processed through the NAT Gateway.
+- Higher traffic means higher costs, so monitor usage carefully.
+
+### Typical Architecture
+
+Private EC2 instances → NAT Gateway (public subnet) → Internet Gateway → Internet
+
+### Key Takeaway
+A NAT Gateway allows resources in private subnets to initiate outbound internet connections without being directly exposed to incoming internet traffic. It is fully managed by AWS but incurs hourly and data-processing charges.
+
+## 9.9 NAT Gateway – High Availability
+
+### The Problem: Single-AZ NAT Gateway
+- A NAT Gateway is highly available **within its own Availability Zone (AZ)**.
+- However, it does not provide automatic cross-AZ redundancy.
+- If resources across multiple AZs share one NAT Gateway, an outage in that NAT Gateway's AZ causes:
+  - Resources in other AZs to lose outbound internet access.
+  - Healthy EC2 instances to become unable to reach external services.
+
+### The Solution: Multiple NAT Gateways
+- Create a separate NAT Gateway in at least two different AZs.
+- Configure each private subnet to use the NAT Gateway in its own AZ.
+- This provides redundancy across Availability Zones.
 
 ### Example
-A server can run separate containers for:
-- Java application
-- NGINX web server
-- MySQL database
+- **AZ A:** Private EC2 instances use NAT Gateway A.
+- **AZ B:** Private EC2 instances use NAT Gateway B.
+- If AZ A fails, resources in AZ B can continue accessing the internet through NAT Gateway B.
 
-Each container can have its own dependencies and software versions. For example, different Java versions can run in separate containers without conflicting.
+### Why Is This Important?
+- Improves high availability.
+- Reduces dependency on a single AZ.
+- Supports fault-tolerant architectures.
+- Helps with disaster recovery planning.
 
-### Benefits
-- **Isolation:** Applications run independently.
-- **Efficiency:** Containers share the host kernel and use fewer resources.
-- **Consistency:** Applications behave consistently across development, staging, and production.
-- **Fewer conflicts:** Separate dependencies and versions avoid compatibility issues.
-
-**Key Takeaway**
-Docker allows multiple isolated applications to run on one host OS through separate containers. Containers share the host kernel, making them lighter and faster than VMs while keeping application environments separate.
-
-## 7.3. Where Docker Images Are Stored
-
-### What Is a Docker Image?
-- A **Docker image** is a blueprint containing everything an application needs to run:
-  - Application code
-  - Libraries and dependencies
-  - Configuration
-- Images are used to create running containers.
-
-### Docker Registries
-A **Docker registry** stores and distributes Docker images.
-
-- **Repository:** A collection of related Docker images.
-- Registries can be public or private.
-
-### 1. Docker Hub
-- Largest and most widely used public Docker image registry.
-- Hosts many open-source and official images.
-- Provides base images for technologies such as Ubuntu, NGINX, and MySQL.
-- Users can pull existing images or push their own images.
-- Similar to GitHub, but designed for Docker images.
-
-### 2. Amazon ECR (Elastic Container Registry)
-- AWS-managed Docker image registry.
-- Integrates with AWS services.
-- Stores and manages container images.
-- Supports:
-  - **Private repositories:** Access restricted to authorized users.
-  - **Public repositories:** Images shared through the ECR Public Gallery.
-
-### Public vs. Private Registries
-
-| Public Registry | Private Registry |
-|---|---|
-| Images can be accessed by the public | Access restricted to authorized users |
-| Useful for sharing images | Useful for organizational applications |
-| Examples: Docker Hub public repositories, ECR Public Gallery | Example: Amazon ECR private repositories |
-
-**Key Takeaway**
-Docker images are stored in registries. **Docker Hub** is a popular public registry, while **Amazon ECR** provides AWS-integrated storage for both public and private container images.
-
-## 7.4. Docker Containers vs. Virtual Machines
-
-Both isolate applications, but they work differently.
-
-| Virtual Machines (VMs) | Docker Containers |
-|---|---|
-| Virtualize hardware | Virtualize the OS |
-| Each VM has its own guest OS | Share the host OS kernel |
-| Managed by a hypervisor | Managed by Docker Engine |
-| Heavier and resource-intensive | Lightweight and resource-efficient |
-| Slower to start | Faster to start |
-| Run multiple operating systems | Isolate applications and dependencies |
-
-![alt text](image-14.png)
-
-### Key Differences
-- **VMs:** Each VM runs a complete operating system with allocated resources.
-- **Containers:** Run isolated applications while sharing the host OS kernel.
-
-**Key Takeaway**
-VMs virtualize hardware, while Docker containers virtualize at the OS level. Containers are generally faster, lighter, and more resource-efficient.
-
+### Key Takeaway
+For high availability, deploy a NAT Gateway in each AZ containing private resources. This avoids a single-AZ failure disrupting outbound internet connectivity across your VPC.
