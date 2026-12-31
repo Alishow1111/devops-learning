@@ -2429,6 +2429,9 @@ NACLs are stateless subnet-level firewalls that evaluate numbered rules from low
 | Control traffic to and from individual EC2 instances | Control traffic at the subnet boundary for all resources inside |
 | **Stateful:** Return traffic is automatically allowed | **Stateless:** Inbound and outbound traffic must both be explicitly allowed |
 
+<img width="857" height="407" alt="image" src="https://github.com/user-attachments/assets/3b464b35-808e-4ddc-b696-38d6116baf16" />
+
+
 ### Incoming Request
 1. **NACL inbound rules** check traffic entering the subnet. If not allowed, the traffic is blocked.
 2. **Security group inbound rules** check traffic before it reaches the EC2 instance. If not allowed, the traffic is blocked.
