@@ -2373,3 +2373,333 @@ A NAT Gateway allows resources in private subnets to initiate outbound internet 
 
 ### Key Takeaway
 For high availability, deploy a NAT Gateway in each AZ containing private resources. This avoids a single-AZ failure disrupting outbound internet connectivity across your VPC.
+
+## 9.10 NAT Gateway vs NAT Instance
+
+### NAT Instance
+- An alternative to a NAT Gateway for giving instances in a **private subnet** outbound internet access.
+- You run and manage it yourself on an EC2 instance.
+- For NAT Gateway features and high availability, see **9.8** and **9.9**.
+
+### NAT Gateway vs NAT Instance
+
+| Feature | NAT Instance |
+|---|---|
+| **Availability** | No built-in high availability; requires a failover script to switch to another instance |
+| **Bandwidth** | Depends on the EC2 instance type |
+| **Maintenance** | You manage patches, software updates, and the EC2 instance |
+| **Cost** | Based on EC2 instance type and size, plus network charges |
+| **Security groups** | Can attach security groups like any other EC2 instance |
+| **Bastion Host** | Can also act as a Bastion Host (see **9.7**); NAT Gateways only forward traffic |
+
+### Choosing Between Them
+- **NAT Gateway:** Best for high-bandwidth, highly available setups with minimal management.
+- **NAT Instance:** Gives more control and flexibility, but requires more configuration and maintenance.
+
+### Key Takeaway
+Use a managed NAT Gateway when you want a hands-off solution. Choose a NAT Instance when you need more control and are prepared to handle maintenance and failover yourself.
+
+## 9.11 Network Access Control List (NACL)
+
+### What Is a NACL?
+- A **Network Access Control List (NACL)** filters traffic at the **subnet level**, allowing or denying it based on rules you define.
+- Each subnet can have only **one NACL**, which applies to everything in that subnet.
+- Every new subnet is assigned a default NACL, but you can create custom NACLs.
+- **Stateless:** Unlike security groups, NACLs do not automatically allow return traffic. Inbound and outbound rules must both be defined explicitly.
+
+### How NACL Rules Work
+- Rules are numbered from **1 to 32,766**. Lower numbers have higher priority.
+- **First match wins:** The first matching rule is applied, and no further rules are evaluated.
+- The final rule, marked **`*`**, denies any traffic that does not match previous rules.
+- Custom NACLs deny all traffic by default until you add rules.
+
+### Example
+- Rule **100:** Allow `10.0.0.10/32`
+- Rule **200:** Deny `10.0.0.10/32`
+
+Rule 100 wins because it has the lower rule number.
+
+### Best Practices
+- Number rules in increments of **100** (e.g., 100, 200, 300) so you can add rules in between later without renumbering.
+- Use NACLs to block specific IP addresses for all resources in a subnet.
+
+### Key Takeaway
+NACLs are stateless subnet-level firewalls that evaluate numbered rules from lowest to highest. They add another layer of defence before traffic reaches your instances.
+
+## 9.12 Security Groups & NACLs
+
+### Security Groups vs NACLs
+
+| Security Groups | NACLs |
+|---|---|
+| Operate at the **instance level** | Operate at the **subnet level** |
+| Control traffic to and from individual EC2 instances | Control traffic at the subnet boundary for all resources inside |
+| **Stateful:** Return traffic is automatically allowed | **Stateless:** Inbound and outbound traffic must both be explicitly allowed |
+
+### Incoming Request
+1. **NACL inbound rules** check traffic entering the subnet. If not allowed, the traffic is blocked.
+2. **Security group inbound rules** check traffic before it reaches the EC2 instance. If not allowed, the traffic is blocked.
+3. The security group automatically allows the response because it is stateful.
+4. **NACL outbound rules** must also allow the response to leave the subnet, otherwise it will not reach the requester.
+
+### Outbound Request
+1. **Security group outbound rules** check traffic leaving the instance.
+2. **NACL outbound rules** check traffic before it leaves the subnet.
+3. **NACL inbound rules** must allow the return traffic, otherwise it is blocked before reaching the security group.
+
+### Using Both Together
+- Provides **layered security** at both the subnet and instance levels.
+- Useful in multi-tier architectures that need strict control at different layers.
+- If an instance cannot access the internet, check both its security groups and the subnet's NACL.
+
+### Key Takeaway
+Security groups are stateful and protect instances, while NACLs are stateless and protect subnets. Both layers must allow traffic for communication to work correctly.
+
+## 9.13 VPC Peering
+
+### What Is VPC Peering?
+- **VPC Peering** privately connects two VPCs using AWS's internal network.
+- The VPCs can communicate as if they were part of the same network, without using the internet.
+
+### Key Features
+- **Private connection:** Communication stays within AWS's internal network.
+- **No overlapping CIDRs:** AWS does not allow peering between VPCs with overlapping IP ranges.
+- **Non-transitive:** Peering connections are not passed on to other VPCs.
+- **Route tables:** After creating the peering connection, update the route tables in each VPC so traffic can flow between instances.
+
+### Example: Non-Transitive Peering
+- VPC A is peered with VPC B.
+- VPC B is peered with VPC C.
+- VPC A and VPC C **cannot** communicate unless you create a separate peering connection between them.
+
+### Common Use Cases
+- **Between departments:** A sales application in one VPC reads data from a marketing database in another VPC without exposing data to the internet.
+- **Between AWS accounts:** Connect VPCs in different accounts within the same organization, such as separate development and production environments that need to share certain resources.
+
+### Key Takeaway
+VPC Peering connects VPCs privately over the AWS network. Because it is non-transitive, create a peering connection between every pair of VPCs that needs to communicate and update their route tables.
+
+## 9.14 VPC Peering – Good to Know
+
+### Cross-Account and Cross-Region Peering
+- **Cross-account peering:** Connect VPCs belonging to different AWS accounts.
+- **Cross-region peering:** Connect VPCs located in different AWS Regions.
+- Allows teams or departments to keep their infrastructure separate while communicating securely.
+
+### Referencing Security Groups Across Accounts
+- You can reference a security group in a peered VPC, even if it belongs to another AWS account, **as long as both VPCs are in the same Region**.
+- The rule includes the AWS account ID associated with that security group.
+- Avoids hardcoding IP addresses into traffic rules.
+
+### Example: Development and Production
+- Development and production are kept in separate AWS accounts for security.
+- The development team sometimes needs access to certain resources in production.
+- VPC Peering connects the VPCs, and security group references allow only the necessary traffic while keeping everything else isolated.
+
+### Key Takeaway
+VPC Peering works across AWS accounts and Regions. Combining it with same-Region security group references gives organizations with multiple accounts flexible control over traffic between environments.
+
+## 9.15 VPC Endpoints (AWS PrivateLink)
+
+### What Is a VPC Endpoint?
+- **VPC Endpoints** are powered by **AWS PrivateLink**.
+- They allow resources in your VPC to connect to AWS services, such as S3 and SNS, through a private network instead of the services' public URLs.
+
+### Key Features
+- **Security:** Keeps traffic within the AWS network.
+- **No gateways required:** Private instances can reach AWS services without an Internet Gateway or NAT Gateway.
+- **Reliability:** VPC Endpoints are redundant and scale horizontally to handle increasing load.
+
+### Accessing AWS Services from a Private Instance
+
+Without a VPC Endpoint:
+
+Private EC2 instance → NAT Gateway → Internet → AWS service
+
+With a VPC Endpoint:
+
+Private EC2 instance → VPC Endpoint → AWS service
+
+### Troubleshooting
+- **DNS:** Check that DNS resolution is enabled for the VPC.
+- **Route tables:** Check that traffic is routed to the VPC Endpoint.
+
+### Common Use Cases
+- Working with sensitive data.
+- Environments where security and compliance are top priorities.
+
+### Key Takeaway
+VPC Endpoints give private instances direct, secure access to AWS services without sending traffic over the public internet.
+
+## 9.16 Types of VPC Endpoints
+
+### Interface Endpoints
+- Powered by **AWS PrivateLink**.
+- Create an **ENI (Elastic Network Interface)** with a private IP address, which instances use as the entry point to supported AWS services.
+- Support most AWS services, such as **SNS** and **SQS**.
+- Charged **per hour** and **per GB** of data processed, so monitor costs as data grows.
+- Require a security group attached to the ENI to control traffic.
+
+### Gateway Endpoints
+- Do not create an ENI.
+- Create a gateway that you add as a target in **route tables**.
+- Only support **Amazon S3** and **Amazon DynamoDB**.
+- Do not require security groups.
+- **Free:** No hourly or per-GB charges.
+
+### Interface vs Gateway Endpoints
+
+| Interface Endpoints | Gateway Endpoints |
+|---|---|
+| Support most AWS services | Only support S3 and DynamoDB |
+| Use an ENI with a private IP | Use route table entries |
+| Require security groups | No security groups required |
+| Hourly and data processing charges | Free |
+
+### Key Takeaway
+Use Gateway Endpoints for free, simple access to S3 and DynamoDB. Use Interface Endpoints when you need private access to other AWS services.
+
+## 9.17 What Is IPv6?
+
+### What Is IPv6?
+- **IPv6** is the successor to **IPv4**.
+- It solves the problem of running out of IPv4 addresses.
+
+### IPv4 vs IPv6
+
+| IPv4 | IPv6 |
+|---|---|
+| Around 4.3 billion addresses | Around 3.4 × 10³⁸ addresses |
+| AWS has private and public IP addresses | Every IPv6 address in AWS is public |
+
+### Key Features
+- AWS does not have private IPv6 ranges like it does for IPv4.
+- Resources using IPv6 can be reached directly over the internet unless secured appropriately.
+- Provides enough addresses for the growing number of connected devices and large-scale deployments.
+
+### IPv6 Address Format
+- Uses **hexadecimal** digits: 0–9 and A–F.
+- Segments are separated by **colons (`:`)** instead of dots.
+- Much longer than an IPv4 address.
+- **Shortening:** Consecutive zero segments can be replaced with a double colon (**`::`**), whether the zeros are at the beginning, middle, or end of the address.
+
+### Key Takeaway
+IPv6 provides a huge number of IP addresses for future growth. Because IPv6 addresses in AWS are public, resources using them need appropriate security controls.
+
+## 9.18 IPv6 in VPC
+
+### Dual Stack Mode
+- **IPv4 cannot be disabled** for a VPC or its subnets, even when IPv6 is enabled.
+- **Dual stack mode** allows resources to use both IPv4 and IPv6 at the same time.
+- The Internet Gateway supports both protocols, allowing instances to reach the internet using either one.
+
+### EC2 Instances in Dual Stack Mode
+- **Private IPv4 address:** Used for internal communication within the VPC.
+- **Public IPv6 address:** Reachable over the internet.
+
+### Benefits
+- Allows a gradual migration to IPv6 while maintaining IPv4 compatibility.
+- Allows communication with clients and services using either IPv4 or IPv6.
+
+### Key Takeaway
+Enabling IPv6 in a VPC creates a dual stack environment. IPv4 remains active, making it easier to migrate to IPv6 without breaking existing setups.
+
+## 9.19 IPv6 Troubleshooting
+
+### The Problem: EC2 Instance Fails to Launch
+- Every instance still needs an IPv4 address, even when using IPv6.
+- If an EC2 instance fails to launch in a dual stack subnet, the subnet may have **run out of IPv4 addresses**.
+- IPv4 address space is limited (see **9.5**), whereas IPv6 provides a vast address space and is unlikely to run out.
+
+### The Solution: Add More IPv4 Address Space
+- Provide additional IPv4 address space with a new IPv4 CIDR range.
+- This allows you to launch more instances.
+
+### Key Takeaway
+If instances cannot launch in a subnet, check whether IPv4 addresses have run out. IPv6 does not remove the need for IPv4 addresses.
+
+## 9.20 Egress-Only Internet Gateway
+
+### What Is an Egress-Only Internet Gateway?
+- An **Egress-Only Internet Gateway** is similar to a NAT Gateway (see **9.8**), but it is used exclusively for **IPv6 traffic**.
+- Allows instances in private subnets to initiate outbound IPv6 connections to the internet.
+- Blocks connections initiated from the internet towards those instances.
+
+### Routing Requirements
+- Update the private subnet's **route table** to direct outbound IPv6 traffic through the Egress-Only Internet Gateway.
+- Without this route, instances cannot reach the internet over IPv6 through this gateway.
+
+### Key Takeaway
+Use an Egress-Only Internet Gateway when private instances need outbound IPv6 internet access but should not accept connections initiated from the internet.
+
+## 9.21 IPv6 Routing
+
+### Dual Stack Subnets
+- In a dual stack VPC, the VPC and each subnet have both an **IPv4 CIDR block** and an **IPv6 CIDR block**.
+
+#### 1. Public Subnet
+- EC2 instances can have a private IPv4 address, a public Elastic IP, and a public IPv6 address.
+- Both IPv4 and IPv6 traffic can reach the internet directly through the **Internet Gateway**.
+
+#### 2. Private Subnet
+- **IPv4:** Outbound traffic goes through a NAT Gateway in the public subnet (see **9.8**).
+- **IPv6:** Outbound traffic can go directly through the **Internet Gateway**, without NAT.
+
+### Route Tables
+
+| Subnet | Internal VPC Traffic | Internet IPv4 Traffic | Internet IPv6 Traffic |
+|---|---|---|---|
+| **Public** | Local | Internet Gateway | Internet Gateway |
+| **Private** | Local | NAT Gateway | Internet Gateway |
+
+### Key Takeaway
+IPv6 routing is similar to IPv4 routing, but IPv6 does not need NAT. Instances in both public and private subnets can send IPv6 traffic directly through an Internet Gateway.
+
+## 9.22 IPv6 Routing Architecture
+
+### Dual Stack Architecture
+- A dual stack architecture routes **IPv4 and IPv6 traffic separately**, depending on which protocol the destination supports.
+
+#### 1. Public Subnet
+- Instances use an Elastic IP for IPv4 internet access and a public IPv6 address for IPv6 internet access.
+- Both protocols reach the internet directly through the **Internet Gateway**.
+
+#### 2. Private Subnet
+- **NAT Gateway (IPv4):** Translates the instance's private IPv4 address into the NAT Gateway's Elastic IP.
+- **Egress-Only Internet Gateway (IPv6):** Allows outbound internet access without making the instance directly accessible from the internet (see **9.20**).
+
+### Route Tables
+
+| Subnet | Internet IPv4 Traffic | Internet IPv6 Traffic |
+|---|---|---|
+| **Public** | Internet Gateway | Internet Gateway |
+| **Private** | NAT Gateway | Egress-Only Internet Gateway |
+
+### Key Takeaway
+Public instances access the internet directly through an Internet Gateway using either protocol. Private instances use a NAT Gateway for outbound IPv4 and an Egress-Only Internet Gateway for outbound IPv6.
+
+## 9.23 VPC Section Summary
+
+### Core VPC Components
+- **CIDR:** Defines the IPv4 and IPv6 IP address ranges of a VPC (see **9.2**).
+- **Subnets:** Each subnet is tied to an Availability Zone and has its own CIDR (see **9.5**).
+- **Internet Gateway:** Created at the VPC level and provides routing to and from the internet for IPv4 and IPv6 (see **9.6**).
+- **Route tables:** Direct traffic from a subnet to destinations such as Internet Gateways, VPC Peering connections, and VPC Endpoints.
+
+### Additional Access and Security Details
+- **NAT Instance:** The older, traditional way of giving EC2 instances internet access. Requires additional configuration, such as disabling **source/destination checks**.
+- **NACLs:** Remember to allow **ephemeral ports** required by certain connections in NACL rules.
+- For Bastion Hosts, see **9.7**. For NAT Gateways, see **9.8**. For security groups and NACLs, see **9.11** and **9.12**.
+
+### VPC Endpoint Services (PrivateLink)
+- Connect a service provider's VPC privately to a customer's VPC.
+- Do not require VPC Peering, a gateway, or a public network connection.
+- Used with a **Network Load Balancer** or **ENI**.
+
+### Transit Gateway
+- Acts as a **hub** connecting multiple networks.
+- Unlike VPC Peering, provides **transitive connectivity** between VPCs, VPNs, and Direct Connect connections.
+- Networks can communicate without direct peering between every pair.
+
+### Key Takeaway
+A secure and scalable VPC combines well-planned CIDR ranges, subnets, and route tables with the right gateways, firewalls, and private connectivity options for your workloads.
